@@ -1,0 +1,17 @@
+[
+  {
+    "fileVersion": 3,
+    "fileSize": 726082,
+    "fileName": "xiao-ledbar-00000003.ota",
+    "manufacturerCode": 65521,
+    "imageType": 50689,
+    "modelId": "xiao-ledbar",
+    "manufacturerName": [
+      "DIY"
+    ],
+    "hardwareVersionMin": 1,
+    "hardwareVersionMax": 1,
+    "url": "ota/xiao-ledbar-00000003.ota",
+    "sha512": "08ddb621387436844fe1f1b665759b9d5245d13a7db8ba4656ae17a41d6b20ba7a2241dd23a61e953c4373a2a19ff022dec287dab67ebb88239a21ab01a960d5"
+  }
+]
