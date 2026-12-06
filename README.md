@@ -3,6 +3,8 @@
 Ściemnialna lampa Zigbee 3.0 na Seeed Studio XIAO ESP32-C6, zasilana stale,
 pracująca jako router. Pasek jednokolorowy jest sterowany przez MOSFET.
 Nazwa modelu Zigbee i proponowana nazwa w Z2M: **xiao-ledbar**.
+Aktualne wydanie firmware i konwertera: **1.0.0**.
+Gotowe pliki: [GitHub Releases](https://github.com/direk/xiao-c6-zigbee-ledbar/releases/tag/v1.0.0).
 
 ## Połączenia i zachowanie
 
@@ -105,17 +107,19 @@ Odczyt na `zigbee2mqtt/xiao-ledbar/get`:
 
 ### Aktualizacje Zigbee OTA w Z2M
 
-Firmware od wersji 3 ma klienta OTA (`0x0019`) na endpoincie 1.
-Ta wersja została przygotowana do instalacji przez USB, ponieważ poprzednia nie
-miała klienta OTA. Kolejne wersje można przesyłać bez kabla przez Zigbee.
+Firmware ma klienta OTA (`0x0019`) na endpoincie 1. Testowa wersja 3 także
+obsługuje OTA, więc można z niej przejść bez kabla na 1.0.0. Starsze wersje
+bez klienta OTA wymagają pierwszego wgrania przez USB.
 Po zmianie listy klastrów odśwież interview urządzenia w Z2M (Re-interview),
 zaktualizuj konwerter, następnie użyj zakładki OTA. Jeśli nowe klastry nie są
 widoczne mimo re-interview, ponownie sparuj urządzenie.
 
 `sh scripts/build.sh` generuje automatycznie:
 
-- `ota/xiao-ledbar-00000003.ota` — obraz Zigbee OTA wersji 3 (aplikacja, bez bootloadera),
-- `ota/index.json` — indeks z sumą SHA-512 i danymi dopasowania urządzenia.
+- `ota/xiao-ledbar-1.0.0.ota` — obraz Zigbee OTA wersji 1.0.0 (aplikacja, bez bootloadera),
+- `ota/index.json` — indeks lokalny z sumą SHA-512 i danymi dopasowania urządzenia,
+- `ota/index.github.json` — indeks pobierający OTA z GitHub Releases,
+- `ota/xiao-ledbar-z2m-1.0.0.zip` — konwerter i obrazy do instalacji w Z2M.
 
 Skopiuj cały katalog **ota** do katalogu danych Z2M obok `configuration.yaml`.
 Ścieżki w indeksie odnoszą się do katalogu danych Z2M. Dodaj do konfiguracji
@@ -128,9 +132,9 @@ ota:
 
 Uruchom Z2M ponownie. W zakładce OTA wybierz Check for updates, następnie Update.
 Wgranie obrazu z tą samą wersją nie jest aktualizacją: jeżeli przez USB masz już
-wersję 3, Z2M poprawnie zgłosi brak nowszej wersji. Przy następnej zmianie zwiększ
-`LEDBAR_OTA_FILE_VERSION` i `LEDBAR_APP_VERSION` w `firmware/xiao_ledbar/version.h`,
-zbuduj projekt i podmień katalog `ota` na hoście Z2M. Nie zwiększaj samego numeru
+wersję 1.0.0, Z2M poprawnie zgłosi brak nowszej wersji. Przy następnej zmianie
+zwiększ `version` w `version.json`, zbuduj projekt i opublikuj nowy pakiet.
+`version.h` i wersja konwertera są synchronizowane automatycznie przed kompilacją. Nie zwiększaj samego numeru
 w indeksie — musi zgadzać się z nagłówkiem OTA i wersją aplikacji.
 
 Alternatywnie w aktualnym Z2M można wskazać plik `.ota` przez okno uploadu OTA
@@ -165,6 +169,44 @@ Przykłady MQTT na `zigbee2mqtt/xiao-ledbar/set`:
 ```json
 {"identify":"identify"}
 ```
+
+### Wersja firmware i konwertera
+
+`version.json` jest wspólnym źródłem numeru firmware i konwertera.
+`sh scripts/build.sh` generuje `firmware/xiao_ledbar/version.h`, ustawia
+`CONVERTER_VERSION` w konwerterze oraz datę kompilacji w strefie Europe/Warsaw.
+Zmienna `SOURCE_DATE_EPOCH` pozwala powtórzyć datę dla odtwarzalnych kompilacji.
+Pakowanie odrzuca pliki, jeżeli wersje się różnią albo binarna aplikacja nie
+zawiera oczekiwanego ID i daty. Instaluj konwerter i firmware z tego samego wydania.
+Wersja konwertera jest też widoczna w opisie definicji urządzenia.
+
+| Atrybut | Wydanie 1.0.0 |
+|---|---|
+| Basic `swBuildId` / ID firmware | `1.0.0` |
+| Basic `dateCode` / data kompilacji | `20261206` dla opublikowanego obrazu |
+| Basic `appVersion` | `16` (`0x10`: major=1, minor=0) |
+| OTA `fileVersion` | `16777216` (`0x01000000`) |
+| Wersja konwertera | `1.0.0` |
+
+Pola liczbowe Zigbee mają własne kodowanie: Basic appVersion ma 8 bitów,
+a wersja OTA 32 bity (`major.minor.patch.0`). Pełna wersja tekstowa jest w
+`swBuildId`. OTA `0x01000000` jest większe od testowej wersji 3.
+
+Po podmianie konwertera i aktualizacji firmware wykonaj **Reconfigure** lub
+**Re-interview** w Z2M, aby odświeżyć pola przechowywane przez koordynator.
+Konwerter podczas konfiguracji odczytuje ID, datę, wersję aplikacji i sprzętu
+oraz aktualizuje dane urządzenia Z2M. Przed aktualizacją stary firmware może
+jeszcze nie udostępniać wszystkich tych atrybutów.
+
+Możesz korzystać z OTA bez kopiowania obrazów na hosta Z2M:
+
+```yaml
+ota:
+  zigbee_ota_override_index_location: https://raw.githubusercontent.com/direk/xiao-c6-zigbee-ledbar/main/ota/index.github.json
+```
+
+Po zmianie konfiguracji uruchom Z2M ponownie. Wybierz Check for updates i Update.
+Używaj konwertera z tego samego wydania: [konwerter 1.0.0](https://github.com/direk/xiao-c6-zigbee-ledbar/releases/download/v1.0.0/xiao-ledbar.mjs).
 
 ### Bezpośrednie bindowanie pilota
 
@@ -206,7 +248,7 @@ Monitor USB: 115200 baud. Parametry pinów i PWM: `firmware/xiao_ledbar/config.h
 
 ## Testy i stan weryfikacji
 
-Wersja 3 została skompilowana i wgrana przez USB na XIAO ESP32-C6FH4.
+Poprzednia testowa wersja 3 została skompilowana i wgrana przez USB na XIAO ESP32-C6FH4.
 Wgrywarka potwierdziła sumy kontrolne, a log sprzętu — start z anteną `internal`,
 klienta OTA wersji 3 i dołączenie do sieci Zigbee.
 
@@ -217,6 +259,7 @@ aby test OTA mógł porównać obraz z aplikacją w `build/`.
 c++ -std=c++14 -Wall -Wextra -Werror tests/power_state_test.cpp -o /tmp/xiao-power-state-test
 /tmp/xiao-power-state-test
 npm install --prefix .tools/z2m-test --ignore-scripts --no-audit --no-fund zigbee-herdsman-converters@26.140.0
+python3 scripts/sync_version.py --check
 node tests/zigbee_test.mjs
 ```
 
@@ -228,3 +271,7 @@ weryfikuje SHA-512, identyfikatory, wersję, rozmiar i zgodność danych z aplik
 Pełny transfer radiowy OTA, antena zewnętrzna, bindowanie pilota, Identify,
 przejścia jasności oraz fizyczny zanik zasilania w każdym trybie wymagają
 próby w docelowej instalacji Z2M. Nie są jeszcze potwierdzone testem integracyjnym.
+
+Wydanie 1.0.0: weryfikowane przez kompilację i testy metadanych, konwertera oraz
+obrazu OTA. Nie jest automatycznie wgrywane przez USB; przejście z wersji 3
+można wykonać w Z2M przez OTA. Pełny transfer w docelowej sieci pozostaje do sprawdzenia.

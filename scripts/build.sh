@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
+python3 scripts/sync_version.py
 cli="${ARDUINO_CLI:-arduino-cli}"
 if [ -x .tools/bin/arduino-cli ]; then cli=.tools/bin/arduino-cli; fi
 "$cli" compile \

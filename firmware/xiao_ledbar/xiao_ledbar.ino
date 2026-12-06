@@ -17,6 +17,14 @@ extern "C" bool verifyRollbackLater(void) { return true; }
 class LedbarLight : public ZigbeeDimmableLight {
 public:
   explicit LedbarLight(uint8_t endpoint) : ZigbeeDimmableLight(endpoint) {}
+  void configureFirmwareInfo() {
+    auto *basic = esp_zb_cluster_list_get_cluster(
+        _cluster_list, ESP_ZB_ZCL_CLUSTER_ID_BASIC, ESP_ZB_ZCL_CLUSTER_SERVER_ROLE);
+    static char buildId[] = LEDBAR_ZCL_SW_BUILD_ID;
+    static char dateCode[] = LEDBAR_ZCL_BUILD_DATE;
+    ESP_ERROR_CHECK(esp_zb_basic_cluster_add_attr(basic, ESP_ZB_ZCL_ATTR_BASIC_SW_BUILD_ID, buildId));
+    ESP_ERROR_CHECK(esp_zb_basic_cluster_add_attr(basic, ESP_ZB_ZCL_ATTR_BASIC_DATE_CODE_ID, dateCode));
+  }
   void configureStartup(uint8_t behavior) {
     auto *onOff = esp_zb_cluster_list_get_cluster(
         _cluster_list, ESP_ZB_ZCL_CLUSTER_ID_ON_OFF, ESP_ZB_ZCL_CLUSTER_SERVER_ROLE);
@@ -98,6 +106,7 @@ void setup() {
   powerOnBehavior = savedPowerState.behavior;
   light.configureStartup(powerOnBehavior);
   light.setManufacturerAndModel("DIY", "xiao-ledbar");
+  light.configureFirmwareInfo();
   light.setVersion(LEDBAR_APP_VERSION);
   light.setHardwareVersion(LEDBAR_OTA_HW_VERSION);
   light.setPowerSource(ZB_POWER_SOURCE_MAINS);
@@ -123,6 +132,7 @@ void setup() {
   Serial.printf("Power restore: behavior=%u state=%s level=%u\n",
                 powerOnBehavior, bootState ? "ON" : "OFF", savedPowerState.level);
   Serial.println("xiao-ledbar: router started, endpoint 1; waiting for network");
+  Serial.printf("Firmware: %s; build date: %s\n", LEDBAR_VERSION, LEDBAR_BUILD_DATE);
   Serial.printf("OTA: version=0x%08lx manufacturer=0x%04x image=0x%04x\n",
                 (unsigned long)LEDBAR_OTA_FILE_VERSION, LEDBAR_OTA_MANUFACTURER,
                 LEDBAR_OTA_IMAGE_TYPE);

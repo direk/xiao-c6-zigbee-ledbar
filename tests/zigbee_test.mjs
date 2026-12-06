@@ -8,7 +8,40 @@ const root = new URL('../', import.meta.url);
 const temporaryConverter = new URL('.tools/z2m-test/xiao-ledbar-under-test.mjs', root);
 await writeFile(temporaryConverter, await readFile(new URL('zigbee2mqtt/xiao-ledbar.mjs', root)));
 try {
-    const {default: source} = await import(temporaryConverter.href);
+    const {default: source, CONVERTER_VERSION} = await import(temporaryConverter.href);
+    const release = JSON.parse(await readFile(new URL('version.json', root)));
+    assert.equal(CONVERTER_VERSION, release.version);
+    assert(source.description.includes(CONVERTER_VERSION));
+    const basicValues = {swBuildId: release.version, dateCode: '20261206', appVersion: 16, hwVersion: 1};
+    let saved = false;
+    const infoDevice = {
+        getEndpoint: (id) => {
+            assert.equal(id, 1);
+            return {read: async (cluster, attributes) => {
+                assert.equal(cluster, 'genBasic');
+                assert.deepEqual(attributes, ['swBuildId', 'dateCode', 'appVersion', 'hwVersion']);
+                return basicValues;
+            }};
+        },
+        save: async () => {saved = true;},
+    };
+    await source.configure(infoDevice);
+    assert.equal(infoDevice.softwareBuildID, release.version);
+    assert.equal(infoDevice.dateCode, basicValues.dateCode);
+    assert.equal(infoDevice.applicationVersion, 16);
+    assert(saved);
+    let legacySaved = false;
+    const legacy = {
+        getEndpoint: () => ({read: async (cluster, attributes) => {
+            if (attributes.includes('swBuildId')) throw new Error('UNSUPPORTED_ATTRIBUTE');
+            return {appVersion: 3, hwVersion: 1};
+        }}),
+        save: async () => {legacySaved = true;},
+    };
+    await source.configure(legacy);
+    assert(legacySaved);
+    assert.equal(legacy.applicationVersion, 3);
+    assert.equal(legacy.softwareBuildID, undefined);
     const definition = prepareDefinition(source);
     assert.equal(definition.ota, true);
     assert.equal(definition.endpoint().default, 1);
@@ -55,6 +88,9 @@ try {
     const index = await getOtaIndex({url: 'ota/index.json'});
     assert.equal(index.length, 1);
     const entry = index[0];
+    const [major, minor, patch] = release.version.split('.').map(Number);
+    assert.equal(entry.fileVersion, (major << 24) | (minor << 16) | (patch << 8));
+    assert(entry.fileVersion > 3, 'New OTA must upgrade devices running the original v3');
     const data = await getOtaFirmware(entry.url, entry.sha512);
     assert.equal(createHash('sha512').update(data).digest('hex'), entry.sha512);
     const image = parseOtaImage(data);
@@ -67,6 +103,14 @@ try {
     assert.equal(image.elements.length, 1);
     assert.equal(image.elements[0].tagId, 0);
     assert.deepEqual(image.elements[0].data, await readFile(new URL('build/xiao_ledbar.ino.bin', root)));
+    const buildHeader = await readFile(new URL('firmware/xiao_ledbar/version.h', root), 'utf8');
+    const buildDate = buildHeader.match(/#define LEDBAR_BUILD_DATE "(\d{8})"/)[1];
+    for (const text of [release.version, buildDate]) {
+        assert(image.elements[0].data.includes(Buffer.concat([Buffer.from([text.length]), Buffer.from(text)])), `Missing Zigbee metadata ${text}`);
+    }
+    const hosted = JSON.parse(await readFile(new URL('ota/index.github.json', root)))[0];
+    assert.equal(hosted.sha512, entry.sha512);
+    assert.equal(hosted.url, `https://github.com/direk/xiao-c6-zigbee-ledbar/releases/download/v${release.version}/${entry.fileName}`);
     assert(image.elements[0].data.length <= 0x140000);
     console.log(`PASS: OTA index, checksum, header and payload parsed by herdsman (version ${entry.fileVersion})`);
 } finally {
