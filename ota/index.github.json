@@ -1,8 +1,8 @@
 [
   {
-    "fileVersion": 16777728,
+    "fileVersion": 16777729,
     "fileSize": 726482,
-    "fileName": "xiao-ledbar-1.0.2.ota",
+    "fileName": "xiao-ledbar-1.0.1.ota",
     "manufacturerCode": 65521,
     "imageType": 50689,
     "modelId": "xiao-ledbar",
@@ -11,7 +11,7 @@
     ],
     "hardwareVersionMin": 1,
     "hardwareVersionMax": 1,
-    "url": "https://github.com/direk/xiao-c6-zigbee-ledbar/releases/download/v1.0.2/xiao-ledbar-1.0.2.ota",
-    "sha512": "c34343aaa0cccc2828b5ee4a3c25638a91d55b34c3c665ac7d93beb3f7bb750e7a45e502a94957595c5e09242ce2e6e97093612461283a9d89fa4877af7d24c0"
+    "url": "https://github.com/direk/xiao-c6-zigbee-ledbar/releases/download/v1.0.1/xiao-ledbar-1.0.1.ota",
+    "sha512": "915b27aa207b42e6830137ffe41b8fbbdc38cd088743fe3b7977c8a832ba00b9ae130addcc8a5ba9a89c77c629ae43d92f899919f5d17a8e5ebaaf6100f5a9d6"
   }
 ]

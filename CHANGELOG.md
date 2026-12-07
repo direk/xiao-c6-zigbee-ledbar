@@ -1,29 +1,17 @@
-# 1.0.2
+# 1.0.1 — poprawione wydanie
 
-- Naprawiono brak właściwości `name` w definicji klastra ustawień i atrybutu anteny.
-- Dodano wymagane `write: true` oraz zakres 0–1 do atrybutu anteny.
-- Usuwa to błąd `has no input cluster xiaoLedbarSettings` również po udanym ponownym wywiadzie.
-- Zastąpiono atrapę rejestracji klastra rzeczywistą implementacją zigbee-herdsman.
-- Testy obejmują pełną konfigurację oraz prawdziwe kodowanie/dekodowanie ramek i odczyty/zapisy endpointu.
-- Firmware i konwerter: 1.0.2; data kompilacji: 20261207; OTA: `0x01000200`.
+- Zawiera najnowszą poprawioną implementację anteny: pełne nazwy klastra i atrybutu,
+  wymagane `write: true` oraz zakres 0–1.
+- Odświeża Simple Descriptor endpointu, gdy lista klastrów zapamiętana przez Z2M jest nieaktualna.
+- Testy używają rzeczywistej rejestracji klastra, metod odczytu/zapisu endpointu i ramek ZCL.
+- Firmware i konwerter mają wspólną wersję 1.0.1; data kompilacji: 20261207.
+- Wewnętrzny numer OTA: `16777729` (`0x01000201`). Umożliwia zwykłą aktualizację
+  także urządzeń z wycofanym wydaniem 1.0.2.
+- Wycofano poprzednie wydania i tagi 1.0.1 oraz 1.0.2; tag 1.0.1 wskazuje teraz tę poprawioną wersję.
 
-Instalacja: podmień konwerter, uruchom Z2M ponownie i wykonaj Reconfigure.
-Poprawiony konwerter działa także z firmware 1.0.1. Następnie wykonaj OTA do 1.0.2,
-aby numery obu składników były zgodne. Sam ponowny wywiad nie naprawia starej definicji.
-Testy nie obejmują fizycznego transferu radiowego do płytki użytkownika.
-
-# 1.0.1
-
-- Naprawiono konfigurację anteny przy nieaktualnej liście klastrów zapisanej w Z2M po OTA.
-- Konwerter pobiera Simple Descriptor endpointu 1, jeżeli w pamięci Z2M brakuje klastra `0xFC00`.
-- Odświeżony opis jest zapisywany przed konfiguracją anteny; rzeczywiście brakujący klaster nadal zgłasza błąd.
-- Firmware i konwerter: 1.0.1; data kompilacji: 20261207; OTA: `0x01000100`.
-- Dodano test regresji pełnej konfiguracji, który odtwarza błąd wersji 1.0.0.
-
-Instalacja: podmień konwerter, uruchom Z2M ponownie, wykonaj Reconfigure i OTA
-urządzenia do 1.0.1. Doraźnym rozwiązaniem dla 1.0.0 jest Re-interview.
-Testy lokalne odtwarzają błąd i sprawdzają poprawkę; próba radiowa w docelowej
-sieci użytkownika pozostaje do potwierdzenia.
+Instalacja: podmień konwerter, uruchom Z2M ponownie, wykonaj Reconfigure i OTA.
+Numer OTA jest oddzielnym, rosnącym licznikiem w `version.json`; nazwa firmware
+w Z2M i wersja konwertera pozostają identyczne: 1.0.1.
 
 # 1.0.0
 

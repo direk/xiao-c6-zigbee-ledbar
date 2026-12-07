@@ -175,8 +175,8 @@ try {
     const index = await getOtaIndex({url: 'ota/index.json'});
     assert.equal(index.length, 1);
     const entry = index[0];
-    const [major, minor, patch] = release.version.split('.').map(Number);
-    assert.equal(entry.fileVersion, (major << 24) | (minor << 16) | (patch << 8));
+    assert.equal(entry.fileVersion, release.otaFileVersion);
+    assert(entry.fileVersion > 0x01000200, 'Republished 1.0.1 must also upgrade devices that installed the removed 1.0.2');
     assert(entry.fileVersion > 3, 'New OTA must upgrade devices running the original v3');
     const data = await getOtaFirmware(entry.url, entry.sha512);
     assert.equal(createHash('sha512').update(data).digest('hex'), entry.sha512);

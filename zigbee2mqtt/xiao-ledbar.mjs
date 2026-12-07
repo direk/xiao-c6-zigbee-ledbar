@@ -1,7 +1,7 @@
 import {deviceAddCustomCluster, enumLookup, identify, light} from 'zigbee-herdsman-converters/lib/modernExtend';
 
 // Generated from version.json by scripts/sync_version.py. Must match firmware.
-export const CONVERTER_VERSION = '1.0.2';
+export const CONVERTER_VERSION = '1.0.1';
 
 export default {
     zigbeeModel: ['xiao-ledbar'],

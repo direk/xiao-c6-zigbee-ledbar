@@ -1,5 +1,6 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.1",
+  "otaFileVersion": 16777729,
   "otaManufacturer": 65521,
   "otaImageType": 50689,
   "hardwareVersion": 1
