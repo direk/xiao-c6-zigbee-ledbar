@@ -1,7 +1,7 @@
 import {deviceAddCustomCluster, enumLookup, identify, light} from 'zigbee-herdsman-converters/lib/modernExtend';
 
 // Generated from version.json by scripts/sync_version.py. Must match firmware.
-export const CONVERTER_VERSION = '1.0.0';
+export const CONVERTER_VERSION = '1.0.1';
 
 export default {
     zigbeeModel: ['xiao-ledbar'],
@@ -10,6 +10,15 @@ export default {
     description: `XIAO ESP32-C6 dimmable LED strip controller (firmware/converter ${CONVERTER_VERSION})`,
     configure: async (device) => {
         const endpoint = device.getEndpoint(1);
+        // OTA does not necessarily refresh Z2M's cached Simple Descriptor.
+        // Query the actual endpoint before modernExtend discovers clusters.
+        if (!endpoint.supportsInputCluster(0xFC00)) {
+            await endpoint.updateSimpleDescriptor();
+            await device.save();
+            if (!endpoint.supportsInputCluster(0xFC00)) {
+                throw new Error('Endpoint 1 does not advertise settings cluster 0xFC00 after descriptor refresh; check the installed firmware and run Re-interview');
+            }
+        }
         let values;
         try {
             values = await endpoint.read('genBasic', ['swBuildId', 'dateCode', 'appVersion', 'hwVersion']);

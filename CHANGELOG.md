@@ -1,3 +1,16 @@
+# 1.0.1
+
+- Naprawiono konfigurację anteny przy nieaktualnej liście klastrów zapisanej w Z2M po OTA.
+- Konwerter pobiera Simple Descriptor endpointu 1, jeżeli w pamięci Z2M brakuje klastra `0xFC00`.
+- Odświeżony opis jest zapisywany przed konfiguracją anteny; rzeczywiście brakujący klaster nadal zgłasza błąd.
+- Firmware i konwerter: 1.0.1; data kompilacji: 20261207; OTA: `0x01000100`.
+- Dodano test regresji pełnej konfiguracji, który odtwarza błąd wersji 1.0.0.
+
+Instalacja: podmień konwerter, uruchom Z2M ponownie, wykonaj Reconfigure i OTA
+urządzenia do 1.0.1. Doraźnym rozwiązaniem dla 1.0.0 jest Re-interview.
+Testy lokalne odtwarzają błąd i sprawdzają poprawkę; próba radiowa w docelowej
+sieci użytkownika pozostaje do potwierdzenia.
+
 # 1.0.0
 
 - ID firmware (`swBuildId`): `1.0.0`.

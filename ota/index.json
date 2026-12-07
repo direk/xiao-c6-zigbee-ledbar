@@ -1,8 +1,8 @@
 [
   {
-    "fileVersion": 16777216,
+    "fileVersion": 16777472,
     "fileSize": 726482,
-    "fileName": "xiao-ledbar-1.0.0.ota",
+    "fileName": "xiao-ledbar-1.0.1.ota",
     "manufacturerCode": 65521,
     "imageType": 50689,
     "modelId": "xiao-ledbar",
@@ -11,7 +11,7 @@
     ],
     "hardwareVersionMin": 1,
     "hardwareVersionMax": 1,
-    "url": "ota/xiao-ledbar-1.0.0.ota",
-    "sha512": "227131d16b4fcd1258a6e2016d5e00c35caaeada00e122aa64aa7839f3768353478ea19ef031ab51811a7ccea7640e6b086fd1ddd4b7f71c51a7178bc9921f4a"
+    "url": "ota/xiao-ledbar-1.0.1.ota",
+    "sha512": "d01fb08bc6c33dae5aa0ffa0b304edc7410eef3ea0d152118167b5edc52f26b7a91ece5e4efbe3c5999c8e9c2b03944300b70fc76291aaa69677f6164c523790"
   }
 ]

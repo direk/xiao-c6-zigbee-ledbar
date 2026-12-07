@@ -17,7 +17,7 @@ try {
     const infoDevice = {
         getEndpoint: (id) => {
             assert.equal(id, 1);
-            return {read: async (cluster, attributes) => {
+            return {supportsInputCluster: () => true, read: async (cluster, attributes) => {
                 assert.equal(cluster, 'genBasic');
                 assert.deepEqual(attributes, ['swBuildId', 'dateCode', 'appVersion', 'hwVersion']);
                 return basicValues;
@@ -32,7 +32,7 @@ try {
     assert(saved);
     let legacySaved = false;
     const legacy = {
-        getEndpoint: () => ({read: async (cluster, attributes) => {
+        getEndpoint: () => ({supportsInputCluster: () => true, read: async (cluster, attributes) => {
             if (attributes.includes('swBuildId')) throw new Error('UNSUPPORTED_ATTRIBUTE');
             return {appVersion: 3, hwVersion: 1};
         }}),
@@ -83,6 +83,53 @@ try {
     assert.equal(customCluster.attributes.antenna.ID, 0);
     assert.equal(customCluster.attributes.antenna.type, 0x30);
     console.log('PASS: converter, antenna read/write, custom cluster, power modes, OTA enabled');
+
+    // Exercise the entire prepared configure chain with an outdated endpoint
+    // descriptor, rather than only testing the individual extend callbacks.
+    class Endpoint {
+        ID = 1;
+        inputClusters = [0, 3, 4, 5, 6, 8];
+        refreshes = 0;
+        readRequests = [];
+        advertisedSettings = true;
+        getInputClusters() {
+            return this.inputClusters.map(id => Zcl.Utils.getCluster(id, undefined, cachedDevice.customClusters));
+        }
+        supportsInputCluster(key) {
+            return this.inputClusters.includes(Zcl.Utils.getCluster(key, undefined, cachedDevice.customClusters).ID);
+        }
+        async updateSimpleDescriptor() {
+            this.refreshes++;
+            // Model a real ZDO response, not an unconditional converter edit.
+            if (this.advertisedSettings) this.inputClusters = [0, 3, 4, 5, 6, 8, 0xFC00];
+        }
+        async read(cluster, attributes) {
+            this.readRequests.push([cluster, attributes]);
+            return cluster === 'genBasic' ? basicValues : {antenna: 0};
+        }
+        async bind() {}
+        async configureReporting() {}
+    }
+    const cachedEndpoint = new Endpoint();
+    const cachedDevice = {
+        ieeeAddr: '0x0011223344556677',
+        powerSource: 'Mains (single phase)',
+        endpoints: [cachedEndpoint],
+        customClusters: {},
+        getEndpoint: id => id === 1 ? cachedEndpoint : undefined,
+        addCustomCluster: (name, spec) => {cachedDevice.customClusters[name] = {...spec, name};},
+        save: async () => {},
+    };
+    await definition.configure(cachedDevice, {}, definition);
+    assert.equal(cachedEndpoint.refreshes, 1);
+    assert(cachedEndpoint.readRequests.some(([cluster, attrs]) => cluster === 'xiaoLedbarSettings' && attrs.includes('antenna')));
+    await definition.configure(cachedDevice, {}, definition);
+    assert.equal(cachedEndpoint.refreshes, 1, 'Current descriptors should not trigger another ZDO request');
+    cachedEndpoint.inputClusters = [0, 3, 4, 5, 6, 8];
+    cachedEndpoint.advertisedSettings = false;
+    await assert.rejects(definition.configure(cachedDevice, {}, definition), /does not advertise.*0xFC00/);
+    assert(!cachedEndpoint.inputClusters.includes(0xFC00), 'Never invent a cluster missing from the actual descriptor');
+    console.log('PASS: full configure refreshes stale descriptor and reads antenna; truly missing cluster rejected');
 
     setOtaConfiguration(new URL('.', root).pathname, undefined);
     const index = await getOtaIndex({url: 'ota/index.json'});
