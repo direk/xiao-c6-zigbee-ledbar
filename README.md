@@ -3,8 +3,8 @@
 Ściemnialna lampa Zigbee 3.0 na Seeed Studio XIAO ESP32-C6, zasilana stale,
 pracująca jako router. Pasek jednokolorowy jest sterowany przez MOSFET.
 Nazwa modelu Zigbee i proponowana nazwa w Z2M: **xiao-ledbar**.
-Aktualne wydanie firmware i konwertera: **1.0.1**.
-Gotowe pliki: [GitHub Releases](https://github.com/direk/xiao-c6-zigbee-ledbar/releases/tag/v1.0.1).
+Aktualne wydanie firmware i konwertera: **1.0.2**.
+Gotowe pliki: [GitHub Releases](https://github.com/direk/xiao-c6-zigbee-ledbar/releases/tag/v1.0.2).
 
 ## Połączenia i zachowanie
 
@@ -116,10 +116,10 @@ widoczne mimo re-interview, ponownie sparuj urządzenie.
 
 `sh scripts/build.sh` generuje automatycznie:
 
-- `ota/xiao-ledbar-1.0.1.ota` — obraz Zigbee OTA wersji 1.0.1 (aplikacja, bez bootloadera),
+- `ota/xiao-ledbar-1.0.2.ota` — obraz Zigbee OTA wersji 1.0.2 (aplikacja, bez bootloadera),
 - `ota/index.json` — indeks lokalny z sumą SHA-512 i danymi dopasowania urządzenia,
 - `ota/index.github.json` — indeks pobierający OTA z GitHub Releases,
-- `ota/xiao-ledbar-z2m-1.0.1.zip` — konwerter i obrazy do instalacji w Z2M.
+- `ota/xiao-ledbar-z2m-1.0.2.zip` — konwerter i obrazy do instalacji w Z2M.
 
 Skopiuj cały katalog **ota** do katalogu danych Z2M obok `configuration.yaml`.
 Ścieżki w indeksie odnoszą się do katalogu danych Z2M. Dodaj do konfiguracji
@@ -132,7 +132,7 @@ ota:
 
 Uruchom Z2M ponownie. W zakładce OTA wybierz Check for updates, następnie Update.
 Wgranie obrazu z tą samą wersją nie jest aktualizacją: jeżeli przez USB masz już
-wersję 1.0.1, Z2M poprawnie zgłosi brak nowszej wersji. Przy następnej zmianie
+wersję 1.0.2, Z2M poprawnie zgłosi brak nowszej wersji. Przy następnej zmianie
 zwiększ `version` w `version.json`, zbuduj projekt i opublikuj nowy pakiet.
 `version.h` i wersja konwertera są synchronizowane automatycznie przed kompilacją. Nie zwiększaj samego numeru
 w indeksie — musi zgadzać się z nagłówkiem OTA i wersją aplikacji.
@@ -180,17 +180,17 @@ Pakowanie odrzuca pliki, jeżeli wersje się różnią albo binarna aplikacja ni
 zawiera oczekiwanego ID i daty. Instaluj konwerter i firmware z tego samego wydania.
 Wersja konwertera jest też widoczna w opisie definicji urządzenia.
 
-| Atrybut | Wydanie 1.0.1 |
+| Atrybut | Wydanie 1.0.2 |
 |---|---|
-| Basic `swBuildId` / ID firmware | `1.0.1` |
+| Basic `swBuildId` / ID firmware | `1.0.2` |
 | Basic `dateCode` / data kompilacji | `20261207` dla opublikowanego obrazu |
 | Basic `appVersion` | `16` (`0x10`: major=1, minor=0) |
-| OTA `fileVersion` | `16777472` (`0x01000100`) |
-| Wersja konwertera | `1.0.1` |
+| OTA `fileVersion` | `16777728` (`0x01000200`) |
+| Wersja konwertera | `1.0.2` |
 
 Pola liczbowe Zigbee mają własne kodowanie: Basic appVersion ma 8 bitów,
 a wersja OTA 32 bity (`major.minor.patch.0`). Pełna wersja tekstowa jest w
-`swBuildId`. OTA `0x01000100` jest większe od wersji 1.0.0 (`0x01000000`) i testowej wersji 3.
+`swBuildId`. OTA `0x01000200` jest większe od wersji 1.0.1 (`0x01000100`), 1.0.0 i testowej wersji 3.
 
 Po podmianie konwertera i aktualizacji firmware wykonaj **Reconfigure** lub
 **Re-interview** w Z2M, aby odświeżyć pola przechowywane przez koordynator.
@@ -206,20 +206,24 @@ ota:
 ```
 
 Po zmianie konfiguracji uruchom Z2M ponownie. Wybierz Check for updates i Update.
-Używaj konwertera z tego samego wydania: [konwerter 1.0.1](https://github.com/direk/xiao-c6-zigbee-ledbar/releases/download/v1.0.1/xiao-ledbar.mjs).
+Używaj konwertera z tego samego wydania: [konwerter 1.0.2](https://github.com/direk/xiao-c6-zigbee-ledbar/releases/download/v1.0.2/xiao-ledbar.mjs).
 
-### Błąd „has no input cluster xiaoLedbarSettings” po OTA
+### Błąd „has no input cluster xiaoLedbarSettings”
 
-Ten komunikat pochodzi z lokalnej listy klastrów w bazie Z2M, zanim zostanie
-wysłany odczyt anteny. Sam Reconfigure nie odświeżał tej listy w konwerterze 1.0.0.
-Doraźnie wykonaj **Re-interview**, aby Z2M ponownie pobrał opis endpointu z płytki.
+W konwerterach 1.0.0 i 1.0.1 brakowało wymaganej właściwości `name` w definicji
+klastra i atrybutu anteny oraz `write: true` dla atrybutu. Z2M rozpoznawał liczbowy
+klaster, ale wyszukiwanie po nazwie kończyło się błędem. Sam ponowny wywiad nie
+naprawia tej definicji.
 
-Konwerter 1.0.1 sprawdza endpoint 1 i, jeżeli brakuje `0xFC00`, pobiera jego
-Simple Descriptor z urządzenia oraz zapisuje odświeżoną listę przed konfiguracją
-rozszerzeń. Nie dopisuje fikcyjnego klastra. Jeśli także rzeczywisty opis nie
-zawiera `0xFC00`, zgłasza osobny błąd wskazujący firmware zamiast ukrywać problem.
-Po podmianie konwertera uruchom Z2M ponownie i wykonaj **Reconfigure**.
-Aktualizacja OTA do 1.0.1 utrzymuje jednakowy numer firmware i konwertera.
+Konwerter 1.0.2 zawiera kompletne metadane klastra i odczytywalny/zapisywalny
+atrybut enum8 o zakresie 0–1. Zachowuje też odświeżanie Simple Descriptor z 1.0.1,
+na wypadek nieaktualnego opisu endpointu po OTA. Jeśli urządzenie rzeczywiście
+nie zgłasza klastra `0xFC00`, konwerter nadal zgłasza osobny błąd zamiast go dopisywać.
+
+Podmień konwerter na 1.0.2, uruchom Z2M ponownie i wykonaj **Reconfigure**.
+Poprawka konwertera działa także z firmware 1.0.1; następnie wykonaj OTA do 1.0.2,
+aby utrzymać zgodne numery firmware i konwertera. Ponowne parowanie nie jest
+wymagane do poprawienia definicji klastra w Z2M.
 
 ### Bezpośrednie bindowanie pilota
 
@@ -281,15 +285,13 @@ odrzucanie niepoprawnego zapisu, konwerter, mapowanie atrybutów anteny,
 schemat klastra i aktywne OTA. Parser zigbee-herdsman odczytuje indeks i obraz OTA,
 weryfikuje SHA-512, identyfikatory, wersję, rozmiar i zgodność danych z aplikacją.
 
-Pełny transfer radiowy OTA, antena zewnętrzna, bindowanie pilota, Identify,
-przejścia jasności oraz fizyczny zanik zasilania w każdym trybie wymagają
-próby w docelowej instalacji Z2M. Nie są jeszcze potwierdzone testem integracyjnym.
+W docelowej instalacji użytkownik potwierdził wykonanie aktualizacji OTA do
+1.0.0 i 1.0.1. Fizyczne przełączenie anteny zewnętrznej, bindowanie pilota,
+Identify, przejścia jasności i zachowanie po zaniku zasilania w każdym trybie
+wymagają dalszej próby na sprzęcie.
 
-Wydanie 1.0.0: weryfikowane przez kompilację i testy metadanych, konwertera oraz
-obrazu OTA. Nie jest automatycznie wgrywane przez USB; przejście z wersji 3
-można wykonać w Z2M przez OTA. Pełny transfer w docelowej sieci pozostaje do sprawdzenia.
-
-Test regresji dla 1.0.1 odtwarza pełną konfigurację z brakującym klastrem w
-pamięci Z2M: konwerter 1.0.0 zgłaszał dokładnie `has no input cluster xiaoLedbarSettings`.
-Po poprawce test potwierdza odświeżenie opisu, odczyt anteny oraz odrzucenie sytuacji,
-w której rzeczywisty opis płytki nadal nie zawiera klastra.
+Weryfikacja 1.0.2 używa rzeczywistych metod `Device.addCustomCluster`,
+`Endpoint.getInputClusters`, `Endpoint.read` i `Endpoint.write` z zigbee-herdsman.
+Test przechodzi pełną konfigurację, koduje i dekoduje ramki ZCL oraz sprawdza
+odczyt obu wartości anteny i odrzucanie wartości spoza zakresu. Zastąpiono
+wcześniejszą atrapę, która błędnie uzupełniała brakującą nazwę klastra.

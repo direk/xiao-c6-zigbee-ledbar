@@ -3,6 +3,7 @@ import {readFile, writeFile, unlink} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {prepareDefinition} from '../.tools/z2m-test/node_modules/zigbee-herdsman-converters/dist/index.js';
 import {getOtaFirmware, getOtaIndex, parseOtaImage, setOtaConfiguration, Zcl} from '../.tools/z2m-test/node_modules/zigbee-herdsman/dist/index.js';
+import {Device as HerdsmanDevice, Endpoint as HerdsmanEndpoint} from '../.tools/z2m-test/node_modules/zigbee-herdsman/dist/controller/model/index.js';
 
 const root = new URL('../', import.meta.url);
 const temporaryConverter = new URL('.tools/z2m-test/xiao-ledbar-under-test.mjs', root);
@@ -80,24 +81,23 @@ try {
         customCluster = Zcl.Utils.getCluster(name, undefined, {[name]: spec});
     }});
     assert.equal(customCluster.ID, 0xFC00);
+    assert.equal(customCluster.name, 'xiaoLedbarSettings');
     assert.equal(customCluster.attributes.antenna.ID, 0);
     assert.equal(customCluster.attributes.antenna.type, 0x30);
+    assert.equal(customCluster.attributes.antenna.name, 'antenna');
+    assert.equal(customCluster.attributes.antenna.write, true);
     console.log('PASS: converter, antenna read/write, custom cluster, power modes, OTA enabled');
 
     // Exercise the entire prepared configure chain with an outdated endpoint
     // descriptor, rather than only testing the individual extend callbacks.
-    class Endpoint {
-        ID = 1;
-        inputClusters = [0, 3, 4, 5, 6, 8];
+    class Endpoint extends HerdsmanEndpoint {
+        constructor() {
+            super(1, 0x0104, 0x0101, [0, 3, 4, 5, 6, 8], [0x0019], 0x1234, '0x0011223344556677', {}, [], [], {});
+        }
         refreshes = 0;
         readRequests = [];
         advertisedSettings = true;
-        getInputClusters() {
-            return this.inputClusters.map(id => Zcl.Utils.getCluster(id, undefined, cachedDevice.customClusters));
-        }
-        supportsInputCluster(key) {
-            return this.inputClusters.includes(Zcl.Utils.getCluster(key, undefined, cachedDevice.customClusters).ID);
-        }
+        getDevice() { return cachedDevice; }
         async updateSimpleDescriptor() {
             this.refreshes++;
             // Model a real ZDO response, not an unconditional converter edit.
@@ -115,16 +115,56 @@ try {
         ieeeAddr: '0x0011223344556677',
         powerSource: 'Mains (single phase)',
         endpoints: [cachedEndpoint],
-        customClusters: {},
+        _customClusters: {},
+        get customClusters() { return this._customClusters; },
         getEndpoint: id => id === 1 ? cachedEndpoint : undefined,
-        addCustomCluster: (name, spec) => {cachedDevice.customClusters[name] = {...spec, name};},
+        // Use the actual library registration: it does NOT fill in missing names.
+        addCustomCluster: HerdsmanDevice.prototype.addCustomCluster,
         save: async () => {},
     };
     await definition.configure(cachedDevice, {}, definition);
     assert.equal(cachedEndpoint.refreshes, 1);
+    assert.equal(cachedEndpoint.getInputClusters().find(c => c.ID === 0xFC00).name, 'xiaoLedbarSettings');
     assert(cachedEndpoint.readRequests.some(([cluster, attrs]) => cluster === 'xiaoLedbarSettings' && attrs.includes('antenna')));
     await definition.configure(cachedDevice, {}, definition);
     assert.equal(cachedEndpoint.refreshes, 1, 'Current descriptors should not trigger another ZDO request');
+
+    // Use real Endpoint.read/write and real ZCL encode/decode. Only replace
+    // the radio transport: schema errors must fail before reaching it.
+    const wireEndpoint = new HerdsmanEndpoint(1, 0x0104, 0x0101, [0xFC00], [], 0x1234, cachedDevice.ieeeAddr, {}, [], [], {});
+    wireEndpoint.getDevice = () => cachedDevice;
+    let wireValue = 0;
+    const wireRequests = [];
+    wireEndpoint.zclCommand = async (cluster, command, payload) => {
+        const request = Zcl.Frame.create(Zcl.FrameType.GLOBAL, Zcl.Direction.CLIENT_TO_SERVER, true, undefined, 1, command, cluster, payload, cachedDevice.customClusters);
+        const bytes = request.toBuffer();
+        const decoded = Zcl.Frame.fromBuffer(cluster.ID, Zcl.Header.fromBuffer(bytes), bytes, cachedDevice.customClusters);
+        wireRequests.push(decoded);
+        if (command === 'write') {
+            assert.deepEqual(decoded.payload, [{attrId: 0, dataType: 0x30, attrData: payload[0].attrData}]);
+            wireValue = payload[0].attrData;
+            return undefined;
+        }
+        assert.equal(command, 'read');
+        assert.deepEqual(decoded.payload, [{attrId: 0}]);
+        const response = Zcl.Frame.create(Zcl.FrameType.GLOBAL, Zcl.Direction.SERVER_TO_CLIENT, true, undefined, 1, 'readRsp', cluster, [{attrId: 0, status: 0, dataType: 0x30, attrData: wireValue}], cachedDevice.customClusters);
+        const responseBytes = response.toBuffer();
+        return Zcl.Frame.fromBuffer(cluster.ID, Zcl.Header.fromBuffer(responseBytes), responseBytes, cachedDevice.customClusters);
+    };
+    const wireDevice = {...cachedDevice, endpoints: [wireEndpoint]};
+    const wireMeta = {mapped: definition, device: wireDevice};
+    const fromAntenna = definition.fromZigbee.find(c => c.cluster === 'xiaoLedbarSettings');
+    for (const [mode, code] of Object.entries({internal: 0, external: 1})) {
+        await antenna.convertSet(wireEndpoint, 'antenna', mode, wireMeta);
+        assert.equal(wireValue, code);
+        const readValue = await wireEndpoint.read('xiaoLedbarSettings', ['antenna']);
+        assert.deepEqual(readValue, {antenna: code});
+        assert.deepEqual(fromAntenna.convert(definition, {data: readValue}, null, {}, wireMeta), {antenna: mode});
+    }
+    const requestCount = wireRequests.length;
+    await assert.rejects(wireEndpoint.write('xiaoLedbarSettings', {antenna: 2}));
+    assert.equal(wireRequests.length, requestCount, 'Invalid antenna value must not reach radio transport');
+    console.log('PASS: actual herdsman registration, Endpoint read/write and ZCL frame round-trip for both antennas');
     cachedEndpoint.inputClusters = [0, 3, 4, 5, 6, 8];
     cachedEndpoint.advertisedSettings = false;
     await assert.rejects(definition.configure(cachedDevice, {}, definition), /does not advertise.*0xFC00/);

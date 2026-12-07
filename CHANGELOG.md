@@ -1,3 +1,17 @@
+# 1.0.2
+
+- Naprawiono brak właściwości `name` w definicji klastra ustawień i atrybutu anteny.
+- Dodano wymagane `write: true` oraz zakres 0–1 do atrybutu anteny.
+- Usuwa to błąd `has no input cluster xiaoLedbarSettings` również po udanym ponownym wywiadzie.
+- Zastąpiono atrapę rejestracji klastra rzeczywistą implementacją zigbee-herdsman.
+- Testy obejmują pełną konfigurację oraz prawdziwe kodowanie/dekodowanie ramek i odczyty/zapisy endpointu.
+- Firmware i konwerter: 1.0.2; data kompilacji: 20261207; OTA: `0x01000200`.
+
+Instalacja: podmień konwerter, uruchom Z2M ponownie i wykonaj Reconfigure.
+Poprawiony konwerter działa także z firmware 1.0.1. Następnie wykonaj OTA do 1.0.2,
+aby numery obu składników były zgodne. Sam ponowny wywiad nie naprawia starej definicji.
+Testy nie obejmują fizycznego transferu radiowego do płytki użytkownika.
+
 # 1.0.1
 
 - Naprawiono konfigurację anteny przy nieaktualnej liście klastrów zapisanej w Z2M po OTA.
